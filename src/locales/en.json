@@ -166,5 +166,9 @@
       "launch_on_startup_help": "Automatically open Deeztracker when your computer starts."
     },
     "close": "Close"
+  },
+  "network": {
+    "offline": "Offline Mode: Only downloads available",
+    "online": "Connection restored: Back online"
   }
 }

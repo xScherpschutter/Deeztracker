@@ -62,6 +62,14 @@ router.beforeEach(async (to, _from, next) => {
     await authStore.init();
   }
 
+  // Handle Offline Mode Restrictions
+  if (authStore.isOfflineMode) {
+    if (!to.path.startsWith('/library')) {
+      return next({ name: 'library' });
+    }
+    return next();
+  }
+
   if (to.name !== 'login' && !authStore.isAuthenticated) {
     next({ name: 'login' });
   } else if (to.name === 'login' && authStore.isAuthenticated) {

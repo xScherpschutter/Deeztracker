@@ -158,7 +158,7 @@
     },
     "about": {
       "title": "Acerca de",
-      "version": "Versión"
+      "version": "Version"
     },
     "general": {
       "title": "General",
@@ -166,5 +166,9 @@
       "launch_on_startup_help": "Abre Deeztracker automáticamente al arrancar el sistema."
     },
     "close": "Cerrar"
+  },
+  "network": {
+    "offline": "Modo Offline: Solo descargas disponibles",
+    "online": "Conexión restaurada: De vuelta online"
   }
 }

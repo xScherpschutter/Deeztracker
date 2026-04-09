@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { onMounted, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import { useAuthStore } from './features/auth/stores/useAuthStore';
 import { useSettingsStore } from './features/dashboard/stores/useSettingsStore';
 import { useLibraryStore } from './features/library/stores/useLibraryStore';
@@ -8,6 +9,7 @@ import { usePlaybackStore } from './features/playback/stores/usePlaybackStore';
 import { useI18n } from 'vue-i18n';
 import AppBar from './components/AppBar.vue';
 
+const router = useRouter();
 const authStore = useAuthStore();
 const settingsStore = useSettingsStore();
 const libraryStore = useLibraryStore();
@@ -25,6 +27,13 @@ onMounted(async () => {
   // Set initial locale from saved settings
   locale.value = settingsStore.language;
 });
+
+// Watch for offline mode and redirect
+watch(() => authStore.isOfflineMode, (isOffline) => {
+  if (isOffline) {
+    router.push({ name: 'library' });
+  }
+});
 </script>
 
 <template>
@@ -38,7 +47,7 @@ onMounted(async () => {
 </template>
 
 <style>
-/* Estilos globales suaves */
+
 ::-webkit-scrollbar {
   width: 6px;
 }
