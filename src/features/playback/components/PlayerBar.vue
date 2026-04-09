@@ -5,6 +5,7 @@ import { useLibraryStore } from '../../library/stores/useLibraryStore';
 import { formatDuration } from '../../search/utils/time';
 import FullscreenPlayer from '../views/FullscreenPlayer.vue';
 import AddToPlaylistModal from '../../library/components/AddToPlaylistModal.vue';
+import { useI18n } from 'vue-i18n';
 
 const playbackStore = usePlaybackStore();
 const libraryStore = useLibraryStore();
@@ -12,6 +13,7 @@ const showFullscreen = ref(false);
 const isPlaylistModalOpen = ref(false);
 const isDragging = ref(false);
 const localProgress = ref(0);
+const { t } = useI18n();
 
 const progressPercent = computed(() => {
   const duration = playbackStore.duration || 1;
@@ -179,7 +181,7 @@ const openPlaylistModal = () => {
         @click="playbackStore.toggleQueue"
         class="transition-colors"
         :class="playbackStore.showQueue ? 'text-primary' : 'text-textGray hover:text-white'"
-        title="Cola de reproducción"
+        :title="t('playback.queue_title')"
       >
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><path d="M3 6h18"/><path d="M3 18h18"/></svg>
       </button>

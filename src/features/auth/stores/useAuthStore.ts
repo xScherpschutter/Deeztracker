@@ -42,10 +42,6 @@ export const useAuthStore = defineStore('auth', () => {
     isOfflineMode.value = true;
     const notificationStore = useNotificationStore();
     notificationStore.notify(t('network.offline'), 'error');
-    
-    // Opcional: Podríamos emitir un evento o usar un router aquí si estuviera inyectado, 
-    // pero el guard del router se encargará en la próxima navegación.
-    // Para redirección inmediata, lo mejor es un watcher en App.vue o MainLayout.vue
   });
 
   async function login(arl: string, save: boolean = true) {
