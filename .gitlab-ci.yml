@@ -1,0 +1,41 @@
+# Local Shell Runner Configuration for Tauri (Linux)
+# All comments are in English.
+
+stages:
+  - build
+  - release
+
+build_linux:
+  stage: build
+  script:
+    # 1. Install system dependencies for Tauri (checks if they are already installed)
+    - sudo apt-get update -qq
+    - sudo apt-get install -y -qq libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev libdbus-1-dev
+    
+    # 2. Install frontend dependencies
+    - pnpm install
+    
+    # 3. Build Tauri application (Linux .deb and AppImage)
+    - pnpm tauri build
+    
+  after_script:
+    # Cleanup to free up space/resources after build
+    - echo "Cleaning up build artifacts..."
+    # Optionally remove the target folder if you want to save space, 
+    # but keeping it makes the NEXT build much faster.
+    # - rm -rf src-tauri/target/release/build
+  artifacts:
+    name: "deeztracker-streaming-linux-$CI_COMMIT_TAG"
+    paths:
+      - src-tauri/target/release/bundle/deb/*.deb
+      - src-tauri/target/release/bundle/appimage/*.AppImage
+    expire_in: 1 week
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v/
+
+gitlab_release:
+  stage: release
+  script:
+    - release-cli create --name "Release $CI_COMMIT_TAG" --description "Automatic build for Linux (Debian and AppImage)." --tag-name "$CI_COMMIT_TAG" --assets-link "{\"name\":\"Download .deb (Linux)\",\"url\":\"${CI_PROJECT_URL}/-/jobs/artifacts/${CI_COMMIT_TAG}/download?job=build_linux\"}"
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v/
