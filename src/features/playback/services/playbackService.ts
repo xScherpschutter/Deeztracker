@@ -91,6 +91,7 @@ export class PlaybackService {
     onProgress: (progress: number, duration: number) => void,
     onReady?: () => void,
     onBuffering?: (isBuffering: boolean) => void,
+    startSec: number = 0.0
   ) {
     this.onEndCallback = onEnd;
     this.onProgressCallback = onProgress;
@@ -127,7 +128,7 @@ export class PlaybackService {
         await invoke('audio_play_native', {
           trackId: track.ids.deezer,
           startPercent: 0.0,
-          startSec: 0.0
+          startSec: startSec
         });
 
         await this.setVolume(this._volume);
@@ -136,7 +137,7 @@ export class PlaybackService {
       onBuffering?.(false);
       this.onPlayCallback?.();
       this.updateMediaMetadata(track);
-      this.updatePlaybackState(true, 0);
+      this.updatePlaybackState(true, startSec);
     } catch (e) {
       console.error('Native playback error:', e);
       onReady?.();

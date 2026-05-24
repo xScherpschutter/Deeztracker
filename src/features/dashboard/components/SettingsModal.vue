@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { computed, ref, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { invoke } from '@tauri-apps/api/core';
+import { getVersion } from '@tauri-apps/api/app';
 
 defineProps<{
   isOpen: boolean
@@ -98,9 +99,12 @@ const handleClickOutside = (e: MouseEvent) => {
   }
 };
 
+const appVersion = ref('0.2.0');
+
 onMounted(() => {
   document.addEventListener('click', handleClickOutside);
   invoke<boolean>('get_autostart').then(v => { autostartEnabled.value = v; }).catch(() => {});
+  getVersion().then(v => { appVersion.value = v; }).catch(() => {});
 });
 onUnmounted(() => document.removeEventListener('click', handleClickOutside));
 
@@ -325,7 +329,7 @@ const handleLogout = () => {
           <section class="pt-2">
             <div class="flex items-center justify-between text-xs text-textGray">
               <span>Deeztracker</span>
-              <span>{{ t('settings.about.version') }} 0.1.8</span>
+              <span>{{ t('settings.about.version') }} {{ appVersion }}</span>
             </div>
           </section>
 

@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import type { Track } from '../../search/models/search';
 import { PlaybackService } from '../services/playbackService';
 import { SearchService } from '../../search/services/searchService';
@@ -28,6 +28,88 @@ export const usePlaybackStore = defineStore('playback', () => {
   const isLoadingLyrics = ref(false);
   const showQueue = ref(false);
   const _listenersInitialized = ref(false);
+
+  // Load saved state helper
+  const loadSavedState = () => {
+    try {
+      const savedQueue = localStorage.getItem('playback_queue');
+      if (savedQueue) {
+        queue.value = JSON.parse(savedQueue);
+      }
+      const savedIndex = localStorage.getItem('playback_current_index');
+      if (savedIndex !== null) {
+        currentIndex.value = parseInt(savedIndex, 10);
+      }
+      const savedVolume = localStorage.getItem('playback_volume');
+      if (savedVolume !== null) {
+        volume.value = parseFloat(savedVolume);
+      }
+      const savedRepeat = localStorage.getItem('playback_repeat_mode');
+      if (savedRepeat) {
+        repeatMode.value = savedRepeat as 'off' | 'one' | 'all';
+      }
+      const savedShuffle = localStorage.getItem('playback_is_shuffle');
+      if (savedShuffle !== null) {
+        isShuffle.value = savedShuffle === 'true';
+      }
+      const savedShuffledIndices = localStorage.getItem('playback_shuffled_indices');
+      if (savedShuffledIndices) {
+        shuffledIndices.value = JSON.parse(savedShuffledIndices);
+      }
+      const savedProgress = localStorage.getItem('playback_progress');
+      if (savedProgress !== null) {
+        progress.value = parseFloat(savedProgress);
+      }
+
+      // Sync duration on load if a track is selected
+      if (currentTrack.value) {
+        duration.value = (currentTrack.value.duration_ms || 0) / 1000;
+      }
+    } catch (e) {
+      console.error('Error loading playback state from localStorage:', e);
+    }
+  };
+
+  // Watchers to persist state changes
+  watch(queue, (newQueue) => {
+    localStorage.setItem('playback_queue', JSON.stringify(newQueue));
+  }, { deep: true });
+
+  watch(currentIndex, (newIndex) => {
+    localStorage.setItem('playback_current_index', newIndex.toString());
+    if (currentTrack.value) {
+      duration.value = (currentTrack.value.duration_ms || 0) / 1000;
+    } else {
+      duration.value = 0;
+    }
+  });
+
+  watch(volume, (newVolume) => {
+    localStorage.setItem('playback_volume', newVolume.toString());
+  });
+
+  watch(repeatMode, (newMode) => {
+    localStorage.setItem('playback_repeat_mode', newMode);
+  });
+
+  watch(isShuffle, (newShuffle) => {
+    localStorage.setItem('playback_is_shuffle', newShuffle.toString());
+  });
+
+  watch(shuffledIndices, (newIndices) => {
+    localStorage.setItem('playback_shuffled_indices', JSON.stringify(newIndices));
+  }, { deep: true });
+
+  let lastSavedProgress = 0;
+  watch(progress, (newProgress) => {
+    if (Math.abs(newProgress - lastSavedProgress) >= 1.0 || newProgress === 0) {
+      localStorage.setItem('playback_progress', newProgress.toString());
+      lastSavedProgress = newProgress;
+    }
+  });
+
+  // Load state immediately on store initialization
+  loadSavedState();
 
   // Getters
   const currentTrack = computed(() => {
@@ -90,6 +172,9 @@ export const usePlaybackStore = defineStore('playback', () => {
 
     // Sync with backend on init
     await syncWithBackend();
+
+    // Sync volume with backend on initialization
+    PlaybackService.getInstance().setVolume(volume.value);
   }
 
   async function syncWithBackend() {
@@ -144,7 +229,7 @@ export const usePlaybackStore = defineStore('playback', () => {
   async function playTrack(track: Track, context?: { type: 'album' | 'playlist' | 'radio' | 'top', items: Track[] }) {
     if (currentTrack.value?.ids.deezer === track.ids.deezer) {
       if (!isPlaying.value) {
-        startPlayback();
+        startPlayback(progress.value);
       }
       return;
     }
@@ -167,7 +252,7 @@ export const usePlaybackStore = defineStore('playback', () => {
     await startPlayback();
   }
 
-  async function startPlayback() {
+  async function startPlayback(resumePosition?: number) {
     const track = currentTrack.value;
     if (!track) return;
 
@@ -191,6 +276,7 @@ export const usePlaybackStore = defineStore('playback', () => {
       },
       () => { isBuffering.value = false; },
       (buffering) => { isBuffering.value = buffering; },
+      resumePosition || 0.0
     );
 
     triggerPreload();
@@ -236,7 +322,7 @@ export const usePlaybackStore = defineStore('playback', () => {
       } else {
         const track = currentTrack.value;
         if (track) {
-          startPlayback();
+          startPlayback(progress.value);
         }
       }
     }
@@ -468,12 +554,25 @@ export const usePlaybackStore = defineStore('playback', () => {
   }
 
   function generateShuffledIndices() {
-    const indices = Array.from({ length: queue.value.length }, (_, i) => i);
-    for (let i = indices.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [indices[i], indices[j]] = [indices[j], indices[i]];
+    if (queue.value.length === 0) {
+      shuffledIndices.value = [];
+      return;
     }
-    shuffledIndices.value = indices;
+
+    const current = currentIndex.value;
+    const indicesToShuffle = Array.from({ length: queue.value.length }, (_, i) => i)
+      .filter(i => i !== current);
+
+    for (let i = indicesToShuffle.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [indicesToShuffle[i], indicesToShuffle[j]] = [indicesToShuffle[j], indicesToShuffle[i]];
+    }
+
+    if (current >= 0 && current < queue.value.length) {
+      shuffledIndices.value = [current, ...indicesToShuffle];
+    } else {
+      shuffledIndices.value = indicesToShuffle;
+    }
   }
 
   return {
