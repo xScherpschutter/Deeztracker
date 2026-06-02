@@ -32,10 +32,20 @@ const onSeekInput = (e: Event) => {
   localProgress.value = parseFloat((e.target as HTMLInputElement).value) || 0;
 };
 
-const onSeekChange = (e: Event) => {
+let lastSeekTime = 0;
+const onSeekEnd = (e: Event) => {
   const value = parseFloat((e.target as HTMLInputElement).value) || 0;
-  playbackStore.seek(value);
+  const now = Date.now();
+  if (now - lastSeekTime > 100) {
+    playbackStore.seek(value);
+    lastSeekTime = now;
+  }
   isDragging.value = false;
+};
+
+const onMouseDown = () => {
+  isDragging.value = true;
+  localProgress.value = playbackStore.progress;
 };
 
 const onVolumeChange = (e: Event) => {
@@ -164,9 +174,11 @@ const openPlaylistModal = () => {
           step="0.1"
           :disabled="playbackStore.isBuffering"
           @input="onSeekInput"
-          @change="onSeekChange"
-          @mousedown="isDragging = true"
-          @touchstart="isDragging = true"
+          @change="onSeekEnd"
+          @mousedown="onMouseDown"
+          @touchstart="onMouseDown"
+          @mouseup="onSeekEnd"
+          @touchend="onSeekEnd"
           class="flex-1 h-1 bg-white/10 rounded-full appearance-none accent-primary group-hover:h-1.5 transition-all slider-progress"
           :class="playbackStore.isBuffering ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'"
           :style="{ '--progress': `${progressPercent}%` }"

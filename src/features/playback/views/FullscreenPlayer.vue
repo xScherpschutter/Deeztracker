@@ -14,10 +14,20 @@ const onSeekInput = (e: Event) => {
   localProgress.value = Number((e.target as HTMLInputElement).value) || 0;
 };
 
-const onSeekChange = (e: Event) => {
+let lastSeekTime = 0;
+const onSeekEnd = (e: Event) => {
   const value = Number((e.target as HTMLInputElement).value) || 0;
-  store.seek(value);
+  const now = Date.now();
+  if (now - lastSeekTime > 100) {
+    store.seek(value);
+    lastSeekTime = now;
+  }
   isDragging.value = false;
+};
+
+const onMouseDown = () => {
+  isDragging.value = true;
+  localProgress.value = store.progress;
 };
 
 const currentTrack = computed(() => store.currentTrack);
@@ -82,9 +92,11 @@ const formatTime = (seconds: number) => {
                  step="0.1"
                  :disabled="store.isBuffering"
                  @input="onSeekInput"
-                 @change="onSeekChange"
-                 @mousedown="isDragging = true"
-                 @touchstart="isDragging = true"
+                 @change="onSeekEnd"
+                 @mousedown="onMouseDown"
+                 @touchstart="onMouseDown"
+                 @mouseup="onSeekEnd"
+                 @touchend="onSeekEnd"
                  class="flex-1 accent-white h-1 rounded-lg"
                  :class="store.isBuffering ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'" />
           <span class="text-[11px] text-white/50 font-mono w-9">{{ formatTime(store.duration) }}</span>
