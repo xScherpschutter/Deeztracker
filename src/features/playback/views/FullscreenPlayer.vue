@@ -1,13 +1,43 @@
 <script setup lang="ts">
 import { usePlaybackStore } from '../stores/usePlaybackStore';
 import { useLibraryStore } from '../../library/stores/useLibraryStore';
-import { computed, ref } from 'vue';
+import { computed, ref, onMounted, onUnmounted } from 'vue';
 import LyricsDisplay from '../components/LyricsDisplay.vue';
 
 const store = usePlaybackStore();
 const libraryStore = useLibraryStore();
 const isDragging = ref(false);
 const localProgress = ref(0);
+const showCloseButton = ref(true);
+let inactivityTimeout: number | undefined;
+
+const resetInactivityTimer = () => {
+  showCloseButton.value = true;
+  if (inactivityTimeout) {
+    clearTimeout(inactivityTimeout);
+  }
+  inactivityTimeout = window.setTimeout(() => {
+    if (!isDragging.value) {
+      showCloseButton.value = false;
+    }
+  }, 5000);
+};
+
+onMounted(() => {
+  resetInactivityTimer();
+  window.addEventListener('mousemove', resetInactivityTimer);
+  window.addEventListener('click', resetInactivityTimer);
+  window.addEventListener('touchstart', resetInactivityTimer);
+});
+
+onUnmounted(() => {
+  if (inactivityTimeout) {
+    clearTimeout(inactivityTimeout);
+  }
+  window.removeEventListener('mousemove', resetInactivityTimer);
+  window.removeEventListener('click', resetInactivityTimer);
+  window.removeEventListener('touchstart', resetInactivityTimer);
+});
 
 const onSeekInput = (e: Event) => {
   isDragging.value = true;
@@ -40,7 +70,7 @@ const formatTime = (seconds: number) => {
 </script>
 
 <template>
-  <div v-if="currentTrack" class="fixed inset-0 z-[150] bg-neutral-950 text-white flex flex-col overflow-hidden">
+  <div v-if="currentTrack" class="fixed inset-0 z-[150] bg-neutral-950 text-white flex flex-col overflow-hidden" :class="{ 'cursor-none': !showCloseButton }">
     <!-- Dynamic background gradient based on album cover -->
     <div class="absolute inset-0 -z-10 overflow-hidden pointer-events-none">
       <div 
@@ -51,7 +81,10 @@ const formatTime = (seconds: number) => {
     </div>
 
     <!-- Close Button -->
-    <div class="flex justify-end pt-12 pr-6 flex-shrink-0">
+    <div 
+      class="flex justify-end pt-12 pr-6 flex-shrink-0 transition-opacity duration-300"
+      :class="showCloseButton ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'"
+    >
       <button @click="$emit('close')" class="p-2.5 hover:bg-white/10 rounded-full transition-colors">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
