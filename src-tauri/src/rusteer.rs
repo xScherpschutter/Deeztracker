@@ -463,10 +463,23 @@ impl Rusteer {
         if !song_data.readable {
             return Err(DeezerError::TrackNotFound("Not readable".to_string()));
         }
+
+        // Log available formats from raw data
+        let flac_size = song_data.raw.get("FILESIZE_FLAC").and_then(|v| v.as_str()).unwrap_or("0");
+        let mp3_320_size = song_data.raw.get("FILESIZE_MP3_320").and_then(|v| v.as_str()).unwrap_or("0");
+        let mp3_128_size = song_data.raw.get("FILESIZE_MP3_128").and_then(|v| v.as_str()).unwrap_or("0");
+        
+        tracing::info!(
+            "Track {}: Available formats -> FLAC: {} bytes, MP3_320: {} bytes, MP3_128: {} bytes",
+            track_id, flac_size, mp3_320_size, mp3_128_size
+        );
+
         let track_token = song_data
             .track_token
             .ok_or_else(|| DeezerError::NoDataApi("No track token".to_string()))?;
         let (media_url, quality) = self.find_media_url(&track_token).await?;
+
+        tracing::info!("Selected quality for track {}: {}", track_id, quality.format());
         let encrypted_bytes = reqwest::Client::new()
             .get(&media_url.url)
             .send()

@@ -21,6 +21,7 @@ use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{Manager, Emitter};
 use tauri_plugin_autostart::ManagerExt;
+use tracing::info;
 
 // Shared State to hold Rusteer instance
 pub struct RusteerState(pub Arc<std::sync::Mutex<Option<Rusteer>>>);
@@ -555,6 +556,16 @@ async fn get_charts(state: tauri::State<'_, RusteerState>) -> Result<serde_json:
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Initialize logging with a default level if RUST_LOG is not set
+    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
+
+    tracing_subscriber::fmt()
+        .with_env_filter(filter)
+        .init();
+
+    info!("Deeztracker backend started - Logging initialized");
+
     let app_state = RusteerState(Arc::new(std::sync::Mutex::new(None)));
 
     tauri::Builder::default()

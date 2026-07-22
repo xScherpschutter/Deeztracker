@@ -59,6 +59,7 @@ byteorder = "1.5"
 
 # Logging
 tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 # Audio metadata tagging
 lofty = "0.22"
@@ -68,4 +69,3 @@ bytes = "1.11.1"
 
 [dev-dependencies]
 tokio-test = "0.4"
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }

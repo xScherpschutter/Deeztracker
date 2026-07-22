@@ -222,7 +222,10 @@ impl GatewayApi {
 
         // Try to parse as JSON
         let result: Value = match serde_json::from_str(&text) {
-            Ok(v) => v,
+            Ok(v) => {
+                info!("Gateway API response for {}: {}", method, v);
+                v
+            }
             Err(e) => {
                 // Log the first 500 chars of response for debugging
                 let preview = if text.len() > 500 {
