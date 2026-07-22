@@ -40,7 +40,16 @@ const formatTime = (seconds: number) => {
 </script>
 
 <template>
-  <div v-if="currentTrack" class="fixed inset-0 z-50 bg-black/95 text-white flex flex-col">
+  <div v-if="currentTrack" class="fixed inset-0 z-50 bg-neutral-950 text-white flex flex-col overflow-hidden">
+    <!-- Dynamic background gradient based on album cover -->
+    <div class="absolute inset-0 -z-10 overflow-hidden pointer-events-none">
+      <div 
+        class="absolute inset-0 bg-cover bg-center scale-125 blur-[100px] opacity-50 transition-all duration-1000"
+        :style="{ backgroundImage: `url(${currentTrack.album.images[0]?.url})` }"
+      ></div>
+      <div class="absolute inset-0 bg-gradient-to-b from-black/40 via-neutral-950/80 to-neutral-950"></div>
+    </div>
+
     <!-- Close Button -->
     <div class="flex justify-end pt-12 pr-6 flex-shrink-0">
       <button @click="$emit('close')" class="p-2.5 hover:bg-white/10 rounded-full transition-colors">
