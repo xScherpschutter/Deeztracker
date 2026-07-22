@@ -40,7 +40,7 @@ const formatTime = (seconds: number) => {
 </script>
 
 <template>
-  <div v-if="currentTrack" class="fixed inset-0 z-50 bg-neutral-950 text-white flex flex-col overflow-hidden">
+  <div v-if="currentTrack" class="fixed inset-0 z-[150] bg-neutral-950 text-white flex flex-col overflow-hidden">
     <!-- Dynamic background gradient based on album cover -->
     <div class="absolute inset-0 -z-10 overflow-hidden pointer-events-none">
       <div 
