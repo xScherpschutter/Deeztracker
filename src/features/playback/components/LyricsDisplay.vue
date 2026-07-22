@@ -88,20 +88,20 @@ const seekTo = (timeMs: number) => {
       >
         <div v-for="(line, index) in lyrics" 
              :key="index"
-             class="lyric-line py-4 px-6 rounded-2xl text-center transition-all duration-[800ms] cubic-bezier(0.23, 1, 0.32, 1)"
+             class="lyric-line py-4 px-6 rounded-2xl text-center transition-[transform,opacity] duration-500 ease-out"
              :class="{
                'cursor-pointer hover:bg-white/5': isSynced,
                'cursor-default': !isSynced,
-               'active text-white scale-110 opacity-100 blur-none font-bold': isSynced && index === currentIndex,
-               'text-white opacity-95 scale-100 blur-none font-semibold': !isSynced,
-               'text-white/20 opacity-30 font-semibold scale-95 blur-[2px]': isSynced && index !== currentIndex && (lyricsMode === 'normal' || index > currentIndex),
-               'opacity-0 pointer-events-none scale-[1.4] translate-y-[-100px] translate-x-[80px] blur-[40px] rotate-3 skew-x-12': isSynced && lyricsMode === 'fade' && index < currentIndex,
+               'active text-white scale-110 opacity-100 font-bold': isSynced && index === currentIndex,
+               'text-white opacity-95 scale-100 font-semibold': !isSynced,
+               'text-white/20 opacity-30 font-semibold scale-95': isSynced && index !== currentIndex && (lyricsMode === 'normal' || index > currentIndex),
+               'opacity-0 pointer-events-none scale-[1.2] translate-y-[-60px] translate-x-[40px]': isSynced && lyricsMode === 'fade' && index < currentIndex,
                'translate-y-4': isSynced && index > currentIndex && lyricsMode === 'normal',
                '-translate-y-4': isSynced && index < currentIndex && lyricsMode === 'normal'
              }"
              @click="seekTo(line.timeMs)">
           <p class="text-2xl md:text-3xl lg:text-4xl xl:text-5xl leading-tight"
-             :class="{ 'drop-shadow-[0_0_20px_rgba(255,255,255,0.3)]': isSynced && index === currentIndex }">
+             :class="{ '[text-shadow:0_0_20px_rgba(255,255,255,0.4)]': isSynced && index === currentIndex }">
             {{ line.text }}
           </p>
         </div>
@@ -112,7 +112,7 @@ const seekTo = (timeMs: number) => {
         <Transition name="lyric-fade" mode="out-in">
           <div :key="currentIndex" class="text-center">
             <p v-if="currentIndex >= 0" 
-               class="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold leading-tight drop-shadow-[0_0_30px_rgba(255,255,255,0.4)]"
+               class="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold leading-tight [text-shadow:0_0_30px_rgba(255,255,255,0.5)]"
             >
               {{ lyrics[currentIndex].text }}
             </p>
@@ -136,15 +136,21 @@ const seekTo = (timeMs: number) => {
 
 .lyric-line {
   scroll-margin: 45vh;
-  will-change: transform, opacity, filter;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+  contain: content;
+}
+
+.lyric-line.active {
+  will-change: transform, opacity;
 }
 
 /* Current Only Animation */
 .lyric-fade-enter-active {
-  transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.4s cubic-bezier(0.23, 1, 0.32, 1);
 }
 .lyric-fade-leave-active {
-  transition: all 0.3s cubic-bezier(0.4, 0, 1, 1);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 1, 1), opacity 0.3s cubic-bezier(0.4, 0, 1, 1);
 }
 
 .lyric-fade-enter-from {
@@ -154,11 +160,5 @@ const seekTo = (timeMs: number) => {
 .lyric-fade-leave-to {
   opacity: 0;
   transform: scale(1.05) translateY(-20px);
-}
-
-/* Optimize for performance */
-.lyric-line {
-  backface-visibility: hidden;
-  transform: translateZ(0);
 }
 </style>

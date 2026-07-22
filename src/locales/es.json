@@ -8,7 +8,25 @@
     "error_failed": "Error al iniciar sesión. Verifica tu token.",
     "success": "¡Bienvenido de nuevo!",
     "logging_in": "Iniciando sesión...",
-    "arl_help": "Obtén tu token ARL de la cookie de sesión en deezer.com"
+    "arl_help": "Obtén tu token ARL de la cookie de sesión en deezer.com",
+    "how_to_get_arl": "¿Cómo obtener el token ARL?",
+    "modal": {
+      "title": "¿Cómo obtener tu ARL Token?",
+      "subtitle": "Sigue estos sencillos pasos desde el navegador de tu computadora:",
+      "step1_title": "Abre Deezer e inicia sesión",
+      "step1_desc": "Ingresa a deezer.com en tu navegador e inicia sesión con tu cuenta de Deezer.",
+      "step2_title": "Abre las Herramientas de Desarrollador",
+      "step2_desc": "Presiona la tecla F12 (o Ctrl + Mayús + I / Cmd + Opción + I) o haz clic derecho en la página y selecciona \"Inspeccionar\".",
+      "step3_title": "Navega a Almacenamiento / Aplicación",
+      "step3_desc": "En Chrome/Edge ve a la pestaña \"Aplicación\" (Application). En Firefox ve a la pestaña \"Almacenamiento\" (Storage).",
+      "step4_title": "Busca las Cookies de Deezer",
+      "step4_desc": "Despliega el menú \"Cookies\" en el panel izquierdo y haz clic en https://www.deezer.com.",
+      "step5_title": "Copia el valor de la cookie 'arl'",
+      "step5_desc": "Busca la cookie llamada \"arl\", haz doble clic sobre su valor para seleccionarlo completo, cópialo y pégalo aquí.",
+      "note_title": "Nota importante",
+      "note_desc": "Tu token ARL es personal e intransferible. Si cierras sesión en el navegador o la cookie expira, deberás repetir estos pasos para obtener un nuevo token.",
+      "close": "Entendido"
+    }
   },
   "search": {
     "placeholder": "¿Qué quieres escuchar?",

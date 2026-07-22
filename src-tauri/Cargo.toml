@@ -1,6 +1,6 @@
 [package]
 name = "deeztracker"
-version = "0.2.5"
+version = "0.2.6"
 description = "Deeztracker"
 authors = ["Crowstar"]
 edition = "2021"

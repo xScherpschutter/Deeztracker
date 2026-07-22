@@ -3,11 +3,13 @@ import { ref } from 'vue';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
+import ArlHelpModal from '../components/ArlHelpModal.vue';
 
 const { t } = useI18n();
 const authStore = useAuthStore();
 const router = useRouter();
 const arlToken = ref('');
+const isHelpModalOpen = ref(false);
 
 async function handleLogin() {
   await authStore.login(arlToken.value);
@@ -28,9 +30,23 @@ async function handleLogin() {
 
       <div class="space-y-6">
         <div>
-          <label class="block text-sm font-medium text-textGray mb-2 px-1">
-            {{ t('auth.arl_label') }}
-          </label>
+          <div class="flex items-center justify-between mb-2 px-1">
+            <label class="block text-sm font-medium text-textGray">
+              {{ t('auth.arl_label') }}
+            </label>
+            <button 
+              type="button"
+              @click="isHelpModalOpen = true"
+              class="text-xs text-primary hover:underline flex items-center gap-1 font-medium transition-colors cursor-pointer"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M12 16v-4"/>
+                <path d="M12 8h.01"/>
+              </svg>
+              <span>{{ t('auth.how_to_get_arl') }}</span>
+            </button>
+          </div>
           <input 
             v-model="arlToken"
             type="password"
@@ -60,9 +76,23 @@ async function handleLogin() {
         </button>
       </div>
 
-      <p class="mt-8 text-xs text-center text-textGray leading-relaxed opacity-50 px-4">
-        {{ t('auth.arl_help') }}
-      </p>
+      <div class="mt-8 text-center px-4">
+        <button 
+          type="button"
+          @click="isHelpModalOpen = true"
+          class="text-xs text-textGray hover:text-white transition-colors opacity-70 hover:opacity-100 flex items-center justify-center gap-1.5 mx-auto cursor-pointer"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <span>{{ t('auth.arl_help') }}</span>
+        </button>
+      </div>
     </div>
+
+    <!-- ARL Help Modal -->
+    <ArlHelpModal :is-open="isHelpModalOpen" @close="isHelpModalOpen = false" />
   </div>
 </template>

@@ -8,7 +8,25 @@
     "error_failed": "Login failed. Check your token.",
     "success": "Welcome back!",
     "logging_in": "Logging in...",
-    "arl_help": "Obtain your ARL token from the session cookie at deezer.com"
+    "arl_help": "Obtain your ARL token from the session cookie at deezer.com",
+    "how_to_get_arl": "How to get ARL token?",
+    "modal": {
+      "title": "How to get your ARL Token?",
+      "subtitle": "Follow these simple steps from your desktop web browser:",
+      "step1_title": "Open Deezer & Log in",
+      "step1_desc": "Go to deezer.com in your browser and log into your Deezer account.",
+      "step2_title": "Open Developer Tools",
+      "step2_desc": "Press F12 (or Ctrl + Shift + I / Cmd + Option + I) or right-click anywhere on the page and select \"Inspect\".",
+      "step3_title": "Navigate to Storage / Application",
+      "step3_desc": "In Chrome/Edge go to the \"Application\" tab. In Firefox go to the \"Storage\" tab.",
+      "step4_title": "Find Deezer Cookies",
+      "step4_desc": "Expand the \"Cookies\" menu in the left panel and click https://www.deezer.com.",
+      "step5_title": "Copy the 'arl' cookie value",
+      "step5_desc": "Locate the cookie named \"arl\", double click its full value to select it, copy it, and paste it here.",
+      "note_title": "Important Note",
+      "note_desc": "Your ARL token is personal and private. If you log out of Deezer in your browser or the cookie expires, repeat these steps to get a new token.",
+      "close": "Got it"
+    }
   },
   "search": {
     "placeholder": "What do you want to listen to?",

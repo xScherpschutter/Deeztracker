@@ -4,6 +4,8 @@ import { useLibraryStore } from '../../library/stores/useLibraryStore';
 import { computed, ref, onMounted, onUnmounted } from 'vue';
 import LyricsDisplay from '../components/LyricsDisplay.vue';
 
+const emit = defineEmits(['close']);
+
 const store = usePlaybackStore();
 const libraryStore = useLibraryStore();
 const isDragging = ref(false);
@@ -23,11 +25,18 @@ const resetInactivityTimer = () => {
   }, 5000);
 };
 
+const handleKeyDown = (e: KeyboardEvent) => {
+  if (e.key === 'Escape') {
+    emit('close');
+  }
+};
+
 onMounted(() => {
   resetInactivityTimer();
   window.addEventListener('mousemove', resetInactivityTimer);
   window.addEventListener('click', resetInactivityTimer);
   window.addEventListener('touchstart', resetInactivityTimer);
+  window.addEventListener('keydown', handleKeyDown);
 });
 
 onUnmounted(() => {
@@ -37,6 +46,7 @@ onUnmounted(() => {
   window.removeEventListener('mousemove', resetInactivityTimer);
   window.removeEventListener('click', resetInactivityTimer);
   window.removeEventListener('touchstart', resetInactivityTimer);
+  window.removeEventListener('keydown', handleKeyDown);
 });
 
 const onSeekInput = (e: Event) => {
@@ -62,6 +72,31 @@ const onMouseDown = () => {
 
 const currentTrack = computed(() => store.currentTrack);
 
+const artistNames = computed(() => {
+  return currentTrack.value?.artists.map(a => a.name).join(', ') || '';
+});
+
+const isFavorite = computed(() => {
+  const deezerId = currentTrack.value?.ids?.deezer;
+  return deezerId ? libraryStore.isTrackFavorite(deezerId) : false;
+});
+
+const displayProgress = computed(() => {
+  return isDragging.value ? localProgress.value : store.progress;
+});
+
+const currentFormattedTime = computed(() => {
+  return formatTime(displayProgress.value);
+});
+
+const durationFormattedTime = computed(() => {
+  return formatTime(store.duration || 0);
+});
+
+const coverUrl = computed(() => {
+  return currentTrack.value?.album?.images[0]?.url || '';
+});
+
 const formatTime = (seconds: number) => {
   const min = Math.floor(seconds / 60);
   const sec = Math.floor(seconds % 60);
@@ -70,14 +105,14 @@ const formatTime = (seconds: number) => {
 </script>
 
 <template>
-  <div v-if="currentTrack" class="fixed inset-0 z-[150] bg-neutral-950 text-white flex flex-col overflow-hidden" :class="{ 'cursor-none': !showCloseButton }">
+  <div v-if="currentTrack" class="fullscreen-player fixed inset-0 z-[150] bg-neutral-950 text-white flex flex-col overflow-hidden" :class="{ 'cursor-none': !showCloseButton }">
     <!-- Dynamic background gradient based on album cover -->
     <div class="absolute inset-0 -z-10 overflow-hidden pointer-events-none">
       <div 
-        class="absolute inset-0 bg-cover bg-center scale-125 blur-[100px] opacity-50 transition-all duration-1000"
-        :style="{ backgroundImage: `url(${currentTrack.album.images[0]?.url})` }"
+        class="blurred-bg absolute inset-0 bg-cover bg-center opacity-40 transition-opacity duration-1000"
+        :style="{ backgroundImage: coverUrl ? `url(${coverUrl})` : 'none' }"
       ></div>
-      <div class="absolute inset-0 bg-gradient-to-b from-black/40 via-neutral-950/80 to-neutral-950"></div>
+      <div class="absolute inset-0 bg-gradient-to-b from-black/50 via-neutral-950/80 to-neutral-950"></div>
     </div>
 
     <!-- Close Button -->
@@ -99,7 +134,7 @@ const formatTime = (seconds: number) => {
       <div class="flex-1 flex flex-col items-center justify-center max-w-md">
         <!-- Album Cover -->
         <div class="w-56 h-56 md:w-64 md:h-64 lg:w-80 lg:h-80 shadow-2xl rounded-xl overflow-hidden flex-shrink-0 relative">
-          <img :src="currentTrack.album.images[0]?.url" 
+          <img :src="coverUrl" 
                class="w-full h-full object-cover" />
           <div v-if="store.isBuffering" class="absolute inset-0 flex items-center justify-center bg-black/40">
             <div class="animate-spin rounded-full h-14 w-14 border-t-2 border-b-2 border-white"></div>
@@ -111,14 +146,14 @@ const formatTime = (seconds: number) => {
           <div class="w-full relative max-w-md group">
             <div class="text-center px-12">
               <h1 class="text-3xl font-bold truncate">{{ currentTrack.title }}</h1>
-              <p class="text-lg text-white/60 mt-1 truncate">{{ currentTrack.artists.map(a => a.name).join(', ') }}</p>
+              <p class="text-lg text-white/60 mt-1 truncate">{{ artistNames }}</p>
             </div>
             <button 
               @click.stop="libraryStore.toggleFavorite(currentTrack)" 
               class="absolute right-0 top-1/2 -translate-y-1/2 p-2.5 hover:bg-white/10 rounded-full transition-colors shrink-0"
-              :class="libraryStore.isTrackFavorite(currentTrack.ids.deezer) ? 'text-primary' : 'text-white/40 hover:text-white'"
+              :class="isFavorite ? 'text-primary' : 'text-white/40 hover:text-white'"
             >
-              <svg v-if="libraryStore.isTrackFavorite(currentTrack.ids.deezer)" xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 fill-current" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+              <svg v-if="isFavorite" xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 fill-current" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
               <svg v-else xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
             </button>
           </div>
@@ -127,9 +162,9 @@ const formatTime = (seconds: number) => {
 
         <!-- Progress Bar -->
         <div class="w-full mt-8 flex items-center gap-3">
-          <span class="text-[11px] text-white/50 font-mono w-9 text-right">{{ formatTime(isDragging ? localProgress : store.progress) }}</span>
+          <span class="text-[11px] text-white/50 font-mono w-9 text-right">{{ currentFormattedTime }}</span>
           <input type="range" 
-                 :value="isDragging ? localProgress : store.progress" 
+                 :value="displayProgress" 
                  :max="store.duration || 0"
                  step="0.1"
                  :disabled="store.isBuffering"
@@ -141,7 +176,7 @@ const formatTime = (seconds: number) => {
                  @touchend="onSeekEnd"
                  class="flex-1 accent-white h-1 rounded-lg"
                  :class="store.isBuffering ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'" />
-          <span class="text-[11px] text-white/50 font-mono w-9">{{ formatTime(store.duration) }}</span>
+          <span class="text-[11px] text-white/50 font-mono w-9">{{ durationFormattedTime }}</span>
         </div>
 
         <!-- Playback Controls -->
@@ -193,6 +228,19 @@ const formatTime = (seconds: number) => {
 </template>
 
 <style scoped>
+.fullscreen-player {
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.blurred-bg {
+  will-change: opacity, transform;
+  transform: translateZ(0) scale(1.2);
+  filter: blur(50px);
+  backface-visibility: hidden;
+  contain: strict;
+}
+
 input[type='range']::-webkit-slider-thumb {
   appearance: none;
   width: 12px;

@@ -65,10 +65,10 @@ const openPlaylistModal = () => {
     <!-- Fullscreen View -->
     <Teleport to="body">
       <Transition 
-        enter-active-class="transition duration-300 ease-out"
+        enter-active-class="transition-transform duration-300 ease-out"
         enter-from-class="translate-y-full"
         enter-to-class="translate-y-0"
-        leave-active-class="transition duration-200 ease-in"
+        leave-active-class="transition-transform duration-200 ease-in"
         leave-from-class="translate-y-0"
         leave-to-class="translate-y-full"
       >
