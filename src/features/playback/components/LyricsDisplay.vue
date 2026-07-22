@@ -10,6 +10,9 @@ const lyricsList = ref<HTMLElement | null>(null);
 const lyrics = computed(() => store.lyrics);
 const currentIndex = computed(() => store.currentLineIndex);
 const lyricsMode = computed(() => settingsStore.lyricsMode);
+const isSynced = computed(() => {
+  return lyrics.value.length > 0 && lyrics.value[0].timeMs !== Number.MAX_SAFE_INTEGER;
+});
 
 const scrollToActiveLine = (index: number, smooth: boolean = true) => {
   if (lyricsMode.value === 'current') return; // No scrolling in current mode
@@ -85,17 +88,20 @@ const seekTo = (timeMs: number) => {
       >
         <div v-for="(line, index) in lyrics" 
              :key="index"
-             class="lyric-line py-4 px-6 rounded-2xl cursor-pointer hover:bg-white/5 text-center transition-all duration-[800ms] cubic-bezier(0.23, 1, 0.32, 1)"
+             class="lyric-line py-4 px-6 rounded-2xl text-center transition-all duration-[800ms] cubic-bezier(0.23, 1, 0.32, 1)"
              :class="{
-               'active text-white scale-110 opacity-100 blur-none font-bold': index === currentIndex,
-               'text-white/20 opacity-30 font-semibold scale-95 blur-[2px]': index !== currentIndex && (lyricsMode === 'normal' || index > currentIndex),
-               'opacity-0 pointer-events-none scale-[1.4] translate-y-[-100px] translate-x-[80px] blur-[40px] rotate-3 skew-x-12': lyricsMode === 'fade' && index < currentIndex,
-               'translate-y-4': index > currentIndex && lyricsMode === 'normal',
-               '-translate-y-4': index < currentIndex && lyricsMode === 'normal'
+               'cursor-pointer hover:bg-white/5': isSynced,
+               'cursor-default': !isSynced,
+               'active text-white scale-110 opacity-100 blur-none font-bold': isSynced && index === currentIndex,
+               'text-white opacity-95 scale-100 blur-none font-semibold': !isSynced,
+               'text-white/20 opacity-30 font-semibold scale-95 blur-[2px]': isSynced && index !== currentIndex && (lyricsMode === 'normal' || index > currentIndex),
+               'opacity-0 pointer-events-none scale-[1.4] translate-y-[-100px] translate-x-[80px] blur-[40px] rotate-3 skew-x-12': isSynced && lyricsMode === 'fade' && index < currentIndex,
+               'translate-y-4': isSynced && index > currentIndex && lyricsMode === 'normal',
+               '-translate-y-4': isSynced && index < currentIndex && lyricsMode === 'normal'
              }"
              @click="seekTo(line.timeMs)">
           <p class="text-2xl md:text-3xl lg:text-4xl xl:text-5xl leading-tight"
-             :class="{ 'drop-shadow-[0_0_20px_rgba(255,255,255,0.3)]': index === currentIndex }">
+             :class="{ 'drop-shadow-[0_0_20px_rgba(255,255,255,0.3)]': isSynced && index === currentIndex }">
             {{ line.text }}
           </p>
         </div>
