@@ -7,7 +7,7 @@ use tauri::Manager;
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct LrcLibResponse {
-    pub id: Option<u32>,
+    pub id: Option<u64>,
     pub name: Option<String>,
     pub track_name: Option<String>,
     pub artist_name: Option<String>,
@@ -25,10 +25,11 @@ async fn fetch_from_lrclib(
     duration: f64,
 ) -> Result<Option<String>, String> {
     let client = reqwest::Client::builder()
+        .user_agent(concat!("Deeztracker/", env!("CARGO_PKG_VERSION")))
         .timeout(std::time::Duration::from_secs(15))
         .build()
         .map_err(|e| e.to_string())?;
-    
+
     let url = "https://lrclib.net/api/get";
     let query = [
         ("artist_name", artist),
@@ -54,7 +55,7 @@ async fn fetch_from_lrclib(
 
     let search_url = "https://lrclib.net/api/search";
     let search_query = [("q", format!("{} {}", artist, title))];
-    
+
     if let Ok(res) = client.get(search_url).query(&search_query).send().await {
         if res.status().is_success() {
             if let Ok(results) = res.json::<Vec<LrcLibResponse>>().await {
@@ -93,7 +94,7 @@ async fn fetch_from_lrclib(
 fn get_cache_path(app: &AppHandle, artist: &str, title: &str) -> Option<PathBuf> {
     let mut path = app.path().app_data_dir().ok()?;
     path.push("lyrics");
-    
+
     if !path.exists() {
         let _ = fs::create_dir_all(&path);
     }
@@ -101,7 +102,7 @@ fn get_cache_path(app: &AppHandle, artist: &str, title: &str) -> Option<PathBuf>
     let safe_artist = artist.chars().filter(|c| c.is_alphanumeric() || *c == ' ').collect::<String>().replace(" ", "_");
     let safe_title = title.chars().filter(|c| c.is_alphanumeric() || *c == ' ').collect::<String>().replace(" ", "_");
     path.push(format!("{}_{}.lrc", safe_artist, safe_title));
-    
+
     Some(path)
 }
 
@@ -114,11 +115,11 @@ pub async fn get_lyrics(
     duration_ms: u64,
 ) -> Result<Option<String>, String> {
     let duration_sec = duration_ms as f64 / 1000.0;
-    
+
     // 1. Check Cache
     if let Some(cache_path) = get_cache_path(&app, &artist, &title) {
         if cache_path.exists() {
-            if let Ok(content) = fs::read_to_string(cache_path) {
+            if let Ok(content) = fs::read_to_string(&cache_path) {
                 if !content.is_empty() && content != "NOT_FOUND" {
                     return Ok(Some(content));
                 }

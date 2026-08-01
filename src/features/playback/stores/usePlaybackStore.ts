@@ -296,7 +296,7 @@ export const usePlaybackStore = defineStore('playback', () => {
       const lrcContent = await invoke<string | null>('get_lyrics', {
         artist: track.artists[0]?.name || '',
         title: track.title,
-        album: track.album.title,
+        album: track.album?.title || '',
         durationMs: track.duration_ms
       });
 
