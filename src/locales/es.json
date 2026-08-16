@@ -133,6 +133,7 @@
     "minimize": "Minimizar",
     "maximize": "Maximizar",
     "close": "Cerrar",
+    "fullscreen": "Pantalla completa",
     "settings": "Configuración"
   },
   "tray": {

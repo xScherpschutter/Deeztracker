@@ -3,7 +3,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useAuthStore } from '../features/auth/stores/useAuthStore';
 import { useRouter, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { ref } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import SettingsModal from '../features/dashboard/components/SettingsModal.vue';
 
 const { t } = useI18n();
@@ -12,6 +12,60 @@ const authStore = useAuthStore();
 const router = useRouter();
 const route = useRoute();
 const isSettingsOpen = ref(false);
+const isFullscreen = ref(false);
+
+const checkFullscreenState = async () => {
+  try {
+    const tauriFs = await appWindow.isFullscreen();
+    isFullscreen.value = tauriFs || Boolean(document.fullscreenElement);
+  } catch (e) {
+    isFullscreen.value = Boolean(document.fullscreenElement);
+  }
+};
+
+const toggleFullscreen = async () => {
+  try {
+    const currentState = await appWindow.isFullscreen();
+    await appWindow.setFullscreen(!currentState);
+    isFullscreen.value = !currentState;
+  } catch (e) {
+    console.warn('Tauri setFullscreen API failed, attempting DOM Fullscreen:', e);
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+        isFullscreen.value = true;
+      } else {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+        isFullscreen.value = false;
+      }
+    } catch (domErr) {
+      console.error('DOM Fullscreen failed:', domErr);
+    }
+  }
+};
+
+const handleKeyDown = (e: KeyboardEvent) => {
+  if (e.key === 'F11' || e.code === 'F11') {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleFullscreen();
+  }
+};
+
+onMounted(async () => {
+  await checkFullscreenState();
+  window.addEventListener('keydown', handleKeyDown, true);
+  window.addEventListener('resize', checkFullscreenState);
+  document.addEventListener('fullscreenchange', checkFullscreenState);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeyDown, true);
+  window.removeEventListener('resize', checkFullscreenState);
+  document.removeEventListener('fullscreenchange', checkFullscreenState);
+});
 
 const minimize = () => appWindow.minimize();
 const toggleMaximize = () => appWindow.toggleMaximize();
@@ -97,6 +151,15 @@ const isActive = (name: string) => route.name === name || route.path.startsWith(
 
       <!-- Window Controls (Siempre visibles) -->
       <div class="flex items-center h-full">
+        <button 
+          @click="toggleFullscreen"
+          class="no-drag w-10 h-full flex items-center justify-center hover:bg-white/5 text-textGray transition-colors"
+          :title="t('app_bar.fullscreen')"
+          :aria-label="t('app_bar.fullscreen')"
+        >
+          <svg v-if="!isFullscreen" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          <svg v-else xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+        </button>
         <button 
           @click="minimize"
           class="no-drag w-10 h-full flex items-center justify-center hover:bg-white/5 text-textGray transition-colors"

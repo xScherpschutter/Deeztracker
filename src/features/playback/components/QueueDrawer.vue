@@ -13,16 +13,30 @@ const currentTrack = computed(() => playbackStore.currentTrack);
 // Drag and Drop state
 const draggedOriginalIndex = ref<number | null>(null);
 const dragOverOriginalIndex = ref<number | null>(null);
+let isDraggingActive = false;
 
 const handleDragStart = (e: DragEvent, originalIndex: number) => {
   if (isShuffle.value) return;
+  isDraggingActive = true;
   draggedOriginalIndex.value = originalIndex;
   
   if (e.dataTransfer) {
     e.dataTransfer.effectAllowed = 'move';
-    // For Firefox to allow drag, we must set some data
-    e.dataTransfer.setData('text/plain', originalIndex.toString());
+    const idxStr = String(originalIndex);
+    e.dataTransfer.setData('text/plain', idxStr);
+    e.dataTransfer.setData('text', idxStr);
   }
+};
+
+const handleDragEnter = (e: DragEvent, originalIndex: number) => {
+  if (isShuffle.value || draggedOriginalIndex.value === null) return;
+  e.preventDefault();
+  
+  if (e.dataTransfer) {
+    e.dataTransfer.dropEffect = 'move';
+  }
+  
+  dragOverOriginalIndex.value = originalIndex;
 };
 
 const handleDragOver = (e: DragEvent, originalIndex: number) => {
@@ -49,11 +63,22 @@ const handleDrop = (e: DragEvent, targetOriginalIndex: number) => {
   
   draggedOriginalIndex.value = null;
   dragOverOriginalIndex.value = null;
+  setTimeout(() => {
+    isDraggingActive = false;
+  }, 50);
 };
 
 const handleDragEnd = () => {
   draggedOriginalIndex.value = null;
   dragOverOriginalIndex.value = null;
+  setTimeout(() => {
+    isDraggingActive = false;
+  }, 50);
+};
+
+const onTrackClick = (originalIndex: number) => {
+  if (isDraggingActive) return;
+  playFromQueue(originalIndex);
 };
 
 // Helper to get the correct display order based on shuffle
@@ -155,7 +180,7 @@ const closeDrawer = () => {
               class="flex items-center gap-3 p-2 hover:bg-white/5 rounded-lg cursor-pointer group"
             >
               <div class="w-10 h-10 flex-shrink-0 grayscale group-hover:grayscale-0 transition-all">
-                <img :src="item.track.album.images[0]?.url" class="w-full h-full rounded object-cover" alt="Cover">
+                <img :src="item.track.album.images[0]?.url" draggable="false" class="w-full h-full rounded object-cover" alt="Cover">
               </div>
               <div class="min-w-0 flex-1">
                 <div class="text-sm font-medium truncate">{{ item.track.title }}</div>
@@ -169,7 +194,7 @@ const closeDrawer = () => {
         <div v-if="currentTrack" class="mb-6">
           <div class="text-xs font-bold text-textGray uppercase tracking-wider mb-3 px-2">{{ t('playback.now_playing') }}</div>
           <div class="flex items-center gap-3 p-2 bg-white/5 rounded-lg border border-primary/20 shadow-lg shadow-primary/5">
-            <img :src="currentTrack.album.images[0]?.url" class="w-12 h-12 rounded object-cover shadow-lg" alt="Cover">
+            <img :src="currentTrack.album.images[0]?.url" draggable="false" class="w-12 h-12 rounded object-cover shadow-lg" alt="Cover">
             <div class="min-w-0 flex-1">
               <div class="text-sm font-bold text-primary truncate">{{ currentTrack.title }}</div>
               <div class="text-xs text-textGray truncate">{{ currentTrack.artists.map(a => a.name).join(', ') }}</div>
@@ -188,25 +213,26 @@ const closeDrawer = () => {
           <div class="space-y-1">
             <template v-for="item in displayQueue" :key="item.track.ids.deezer">
               <div 
-                @click="playFromQueue(item.originalIndex)"
+                @click="onTrackClick(item.originalIndex)"
                 :draggable="!isShuffle"
                 @dragstart="handleDragStart($event, item.originalIndex)"
-                @dragover="handleDragOver($event, item.originalIndex)"
-                @drop="handleDrop($event, item.originalIndex)"
+                @dragenter.prevent="handleDragEnter($event, item.originalIndex)"
+                @dragover.prevent="handleDragOver($event, item.originalIndex)"
+                @drop.prevent="handleDrop($event, item.originalIndex)"
                 @dragend="handleDragEnd"
-                class="flex items-center gap-3 p-2 hover:bg-white/5 rounded-lg cursor-pointer group transition-all"
+                class="flex items-center gap-3 p-2 hover:bg-white/5 rounded-lg cursor-pointer group transition-all select-none"
                 :class="{
                   'opacity-40 scale-95': draggedOriginalIndex === item.originalIndex,
                   'border-t-2 border-primary bg-primary/5': dragOverOriginalIndex === item.originalIndex && draggedOriginalIndex !== item.originalIndex
                 }"
               >
-                <div class="relative w-10 h-10 flex-shrink-0">
-                  <img :src="item.track.album.images[0]?.url" class="w-full h-full rounded object-cover group-hover:opacity-60 transition-opacity" alt="Cover">
+                <div class="relative w-10 h-10 flex-shrink-0 pointer-events-none">
+                  <img :src="item.track.album.images[0]?.url" draggable="false" class="w-full h-full rounded object-cover group-hover:opacity-60 transition-opacity" alt="Cover">
                   <div class="absolute inset-0 items-center justify-center hidden group-hover:flex">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="text-white"><path d="m5 3 14 9-14 9V3z"/></svg>
                   </div>
                 </div>
-                <div class="min-w-0 flex-1">
+                <div class="min-w-0 flex-1 pointer-events-none">
                   <div class="text-sm font-medium truncate group-hover:text-primary transition-colors">{{ item.track.title }}</div>
                   <div class="text-xs text-textGray truncate">{{ item.track.artists[0]?.name }}</div>
                 </div>
@@ -221,6 +247,7 @@ const closeDrawer = () => {
                   <!-- Remove -->
                   <button 
                     @click.stop="playbackStore.removeFromQueue(item.originalIndex)" 
+                    draggable="false"
                     class="p-1 hover:bg-red-500/20 rounded text-textGray hover:text-red-500 transition-colors"
                     :title="t('playback.remove_from_queue')"
                   >
