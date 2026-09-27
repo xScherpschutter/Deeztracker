@@ -25,9 +25,25 @@ const checkFullscreenState = async () => {
 
 const toggleFullscreen = async () => {
   try {
-    const currentState = await appWindow.isFullscreen();
-    await appWindow.setFullscreen(!currentState);
-    isFullscreen.value = !currentState;
+    const currentState = await appWindow.isFullscreen() || Boolean(document.fullscreenElement);
+    const newState = !currentState;
+
+    if (newState) {
+      // Temporarily enable window decorations to fix Windows DWM taskbar inset bug on frameless windows
+      await appWindow.setDecorations(true).catch(() => {});
+      await appWindow.setFullscreen(true);
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen().catch(() => {});
+      }
+      isFullscreen.value = true;
+    } else {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen().catch(() => {});
+      }
+      await appWindow.setFullscreen(false);
+      await appWindow.setDecorations(false).catch(() => {});
+      isFullscreen.value = false;
+    }
   } catch (e) {
     console.warn('Tauri setFullscreen API failed, attempting DOM Fullscreen:', e);
     try {
